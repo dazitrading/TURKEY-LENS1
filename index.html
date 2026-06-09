@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0E2A33" />
+<title>Turkey Lens — Voyage</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Noto+Naskh+Arabic:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0E2A33;--surface:#13323D;--surface-2:#1B4250;
+    --cobalt:#2E7CC4;--turq:#39B7A8;--coral:#E2563D;
+    --cream:#F3EDE2;--muted:#9DB4BC;--line:rgba(243,237,226,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--cream);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
+  .wrap{max-width:560px;margin:0 auto}
+
+  header{padding:20px 4px 12px;display:flex;align-items:baseline;gap:10px}
+  header .mark{width:14px;height:14px;border-radius:3px;background:linear-gradient(135deg,var(--turq),var(--cobalt));box-shadow:0 0 0 4px rgba(57,183,168,.15)}
+  header h1{font-family:"Fraunces",serif;font-weight:600;font-size:1.5rem;letter-spacing:-.01em}
+  header span.sub{color:var(--muted);font-size:.8rem;margin-left:auto}
+
+  /* Onglets scrollables */
+  .tabs{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:10px 14px;border-radius:10px;font-weight:600;color:var(--muted);cursor:pointer;border:0;background:none;font-family:inherit;font-size:.9rem;white-space:nowrap}
+  .tab.on{background:var(--surface-2);color:var(--cream)}
+
+  .screen{display:none}
+  .screen.on{display:block}
+
+  /* Capture (photo + enfant) */
+  .capture{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:repeating-linear-gradient(45deg,rgba(46,124,196,.06) 0 10px,transparent 10px 20px),var(--surface);
+    aspect-ratio:4/3;display:grid;place-items:center;text-align:center}
+  .capture .hint{padding:24px;color:var(--muted)}
+  .capture .hint b{display:block;color:var(--cream);font-family:"Fraunces",serif;font-size:1.15rem;margin-bottom:6px}
+  .capture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .corner{position:absolute;width:22px;height:22px;border:2px solid var(--turq);opacity:.8}
+  .corner.tl{top:12px;left:12px;border-right:0;border-bottom:0}
+  .corner.tr{top:12px;right:12px;border-left:0;border-bottom:0}
+  .corner.bl{bottom:12px;left:12px;border-right:0;border-top:0}
+  .corner.br{bottom:12px;right:12px;border-left:0;border-top:0}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  button.act{font-family:inherit;font-size:1rem;font-weight:600;border:0;border-radius:14px;padding:15px;cursor:pointer;color:var(--cream)}
+  .btn-cam{background:var(--coral)}
+  .btn-gal{background:var(--surface-2);border:1px solid var(--line)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5}
+  input[type=file]{display:none}
+
+  /* Parler */
+  .langpick{display:flex;gap:8px;margin-bottom:10px}
+  .langpick button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:600;font-family:inherit;cursor:pointer}
+  .langpick button.on{background:var(--surface-2);color:var(--cream);border-color:var(--turq)}
+  .composer{position:relative}
+  textarea{width:100%;min-height:96px;resize:vertical;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--cream);font-family:inherit;font-size:1.05rem;padding:14px 52px 14px 14px;line-height:1.5}
+  textarea::placeholder{color:var(--muted)}
+  .mic{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface-2);color:var(--cream);font-size:1.1rem;cursor:pointer}
+  .mic.rec{background:var(--coral);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(226,86,61,.5)}50%{box-shadow:0 0 0 8px rgba(226,86,61,0)}}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  .chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:.85rem;cursor:pointer;font-family:inherit}
+  .send{width:100%;margin-top:10px;background:var(--coral);color:var(--cream);font-weight:600;font-size:1rem;border:0;border-radius:14px;padding:15px;cursor:pointer;font-family:inherit}
+
+  .status{margin-top:14px;text-align:center;color:var(--muted);font-size:.9rem;min-height:20px}
+  .spinner{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--turq);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .card{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .card .badge{display:inline-block;margin:14px 14px 0;padding:4px 11px;border-radius:999px;background:rgba(57,183,168,.16);color:var(--turq);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .block{padding:14px 16px;border-top:1px solid var(--line)}
+  .block:first-of-type{border-top:0}
+  .block .lbl{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:8px}
+  .block .val{font-size:1.05rem;line-height:1.5}
+  .block.tr .val{color:var(--muted);font-style:italic}
+  .block.dar .val{font-family:"Noto Naskh Arabic",serif;font-size:1.35rem;direction:rtl;text-align:right;line-height:1.7}
+  .block.fr .val{color:var(--cream)}
+  .block.notes{background:rgba(46,124,196,.08)}
+  .block.notes .val{font-size:.95rem}
+  .block.show-tr{background:rgba(57,183,168,.1)}
+  .block.show-tr .val{font-family:"Fraunces",serif;font-size:1.8rem;color:var(--cream);line-height:1.3}
+  .speak{margin-left:auto;background:var(--turq);color:#06222a;border:0;border-radius:8px;padding:4px 10px;font-weight:600;cursor:pointer;font-family:inherit;font-size:.8rem}
+
+  .err{margin-top:16px;background:rgba(226,86,61,.12);border:1px solid rgba(226,86,61,.4);color:#F6C4B9;border-radius:14px;padding:14px 16px;font-size:.92rem}
+
+  /* Phrasebook */
+  .cat{display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px;scrollbar-width:none}
+  .cat::-webkit-scrollbar{display:none}
+  .cat button{flex:0 0 auto;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:600;cursor:pointer;font-family:inherit;font-size:.85rem;white-space:nowrap}
+  .cat button.on{background:var(--turq);color:#06222a;border-color:var(--turq)}
+  .phrase{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:9px}
+  .phrase .fr{color:var(--muted);font-size:.85rem;margin-bottom:4px}
+  .phrase .tr{font-family:"Fraunces",serif;font-size:1.25rem;display:flex;align-items:center;gap:10px}
+  .phrase .pr{color:var(--turq);font-size:.85rem;margin-top:3px;font-style:italic}
+  .phrase .dr{font-family:"Noto Naskh Arabic",serif;direction:rtl;color:var(--cream);margin-top:5px;font-size:1.05rem}
+
+  /* Urgence */
+  .sos{display:block;width:100%;background:var(--coral);color:#fff;text-align:center;text-decoration:none;border-radius:16px;padding:20px;font-weight:700;font-size:1.3rem;margin-bottom:10px}
+  .sos small{display:block;font-weight:500;font-size:.8rem;opacity:.9;margin-top:3px}
+  .callrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .callrow a{background:var(--surface-2);border:1px solid var(--line);color:var(--cream);text-decoration:none;border-radius:12px;padding:13px;text-align:center;font-weight:600}
+  .callrow a b{display:block;font-size:1.2rem;font-family:"Fraunces",serif}
+  .field{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:14px}
+  .field label{display:block;color:var(--muted);font-size:.8rem;margin-bottom:6px}
+  .field input{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;color:var(--cream);padding:11px;font-family:inherit;font-size:1rem}
+
+  /* Convertisseur */
+  .conv{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .conv .row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .conv input{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;color:var(--cream);font-size:1.5rem;padding:13px;font-family:"Fraunces",serif}
+  .conv .cur{font-weight:700;font-size:1.05rem;width:54px;text-align:center;color:var(--turq)}
+  .swap{display:block;margin:0 auto 12px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--cream);font-size:1.2rem;cursor:pointer}
+  .rateline{text-align:center;color:var(--muted);font-size:.85rem;margin-top:6px}
+  .rateline a{color:var(--turq);cursor:pointer;text-decoration:underline}
+
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:.74rem;line-height:1.6}
+  /* Guide + Transport */
+  .ask{display:flex;gap:8px;margin-bottom:12px}
+  .ask input{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--cream);padding:13px;font-family:inherit;font-size:1rem}
+  .ask input::placeholder{color:var(--muted)}
+  .ask button{background:var(--coral);color:#fff;border:0;border-radius:12px;padding:0 16px;font-weight:600;cursor:pointer;font-family:inherit}
+  .gsec{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:10px}
+  .gsec h3{font-family:"Fraunces",serif;font-size:1.08rem;margin-bottom:6px;color:var(--turq)}
+  .gsec ul{list-style:none}
+  .gsec li{padding:8px 0;border-top:1px solid var(--line);font-size:.95rem;line-height:1.45}
+  .gsec li:first-child{border-top:0}
+  .gsec li b{color:var(--cream)}
+  .gsec .tag{display:inline-block;font-size:.7rem;color:#06222a;background:var(--turq);padding:1px 8px;border-radius:999px;margin-left:7px;font-weight:600}
+  .gnote{color:var(--muted);font-size:.85rem;margin-top:8px;line-height:1.5}
+
+  @media (prefers-reduced-motion:reduce){.spinner,.mic.rec{animation:none}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark"></span>
+    <h1>Turkey Lens</h1>
+    <span class="sub">عائلة دازي · Türkiye</span>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-screen="photo">📷 Photo</button>
+    <button class="tab" data-screen="parler">💬 Parler</button>
+    <button class="tab" data-screen="phrases">📖 Phrases</button>
+    <button class="tab" data-screen="urgence">🚨 Urgence</button>
+    <button class="tab" data-screen="change">💱 Change</button>
+    <button class="tab" data-screen="enfant">🧒 Enfant</button>
+    <button class="tab" data-screen="guide">🗺️ Guide</button>
+    <button class="tab" data-screen="transport">🚇 Transport</button>
+  </div>
+
+  <!-- PHOTO -->
+  <section class="screen on" id="screen-photo">
+    <div class="capture" id="capture">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="hint" id="hint"><b>Photographie le texte turc</b>Menu, panneau, étiquette, prix… traduit en darija et français.</div>
+      <img id="preview" alt="" hidden />
+    </div>
+    <div class="actions">
+      <button class="act btn-cam" id="btnCam">Caméra</button>
+      <button class="act btn-gal" id="btnGal">Galerie</button>
+    </div>
+    <input type="file" id="fileCam" accept="image/*" capture="environment" />
+    <input type="file" id="fileGal" accept="image/*" />
+  </section>
+
+  <!-- PARLER -->
+  <section class="screen" id="screen-parler">
+    <div class="langpick">
+      <button class="on" data-lang="darija">الدارجة</button>
+      <button data-lang="fr">Français</button>
+    </div>
+    <div class="composer">
+      <textarea id="phrase" placeholder="اكتب ولا دوي… مثلا: بشحال هادشي؟"></textarea>
+      <button class="mic" id="mic" title="Dicter">🎤</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <button class="send" id="btnSend">Traduire en turc</button>
+  </section>
+
+  <!-- PHRASES (hors-ligne) -->
+  <section class="screen" id="screen-phrases">
+    <div class="cat" id="cat"></div>
+    <div id="phraseList"></div>
+  </section>
+
+  <!-- URGENCE -->
+  <section class="screen" id="screen-urgence">
+    <a class="sos" href="tel:112">📞 112<small>Ambulance · Police · Pompiers — gratuit, même sans SIM</small></a>
+    <div class="callrow">
+      <a href="tel:183"><b>183</b>Enfance / famille</a>
+      <a href="tel:158"><b>158</b>Garde-côtes</a>
+    </div>
+    <div class="field">
+      <label>Allergie de mon fils (apparaît dans la phrase turque)</label>
+      <input id="allergy" placeholder="ex : arachides, fruits de mer…" />
+    </div>
+    <div id="emList"></div>
+    <footer style="margin-top:14px">Les opérateurs 112 parlent anglais. Dis d'abord : « English please ».</footer>
+  </section>
+
+  <!-- CHANGE -->
+  <section class="screen" id="screen-change">
+    <div class="conv">
+      <div class="row"><input id="amtTop" type="number" inputmode="decimal" value="100" /><span class="cur" id="curTop">TRY</span></div>
+      <button class="swap" id="swap">⇅</button>
+      <div class="row"><input id="amtBot" type="number" inputmode="decimal" readonly /><span class="cur" id="curBot">MAD</span></div>
+      <div class="rateline" id="rateline">Chargement du taux…</div>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>Taux manuel (si pas de réseau) — 1 TRY = ? MAD</label>
+      <input id="manualRate" type="number" inputmode="decimal" placeholder="ex : 0.27" />
+    </div>
+  </section>
+
+  <!-- ENFANT -->
+  <section class="screen" id="screen-enfant">
+    <div class="capture" id="captureKid">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="hint" id="hintKid"><b>والدي، شنو هادا؟</b>Ton fils photographie un monument, un animal, un plat… explication en darija + anecdote rigolote.</div>
+      <img id="previewKid" alt="" hidden />
+    </div>
+    <div class="actions">
+      <button class="act btn-cam" id="btnCamKid">Caméra</button>
+      <button class="act btn-gal" id="btnGalKid">Galerie</button>
+    </div>
+    <input type="file" id="fileCamKid" accept="image/*" capture="environment" />
+    <input type="file" id="fileGalKid" accept="image/*" />
+  </section>
+
+  <!-- GUIDE -->
+  <section class="screen" id="screen-guide">
+    <div class="ask">
+      <input id="gq" placeholder="Demande au guide… ex : activités enfant à Istanbul" />
+      <button id="gbtn">Demander</button>
+    </div>
+    <div class="cat" id="gcat"></div>
+    <div id="guideFiche"></div>
+    <footer style="margin-top:14px">Fiches villes hors-ligne · la question libre cherche les infos à jour sur le web.</footer>
+  </section>
+
+  <!-- TRANSPORT -->
+  <section class="screen" id="screen-transport">
+    <div id="transportList"></div>
+  </section>
+
+  <div class="status" id="status"></div>
+  <div id="result"></div>
+
+  <footer>Requêtes via ton relais privé · données stockées sur ce téléphone uniquement.</footer>
+</div>
+
+<script>
+  // === CONFIG : colle l'URL /exec de ton deploiement Apps Script ===
+  const RELAY_URL = "https://script.google.com/macros/s/AKfycbyrrj5rcmlt_VLhua7I_2eLqAClDCLCy4_qdDEaEitsMysPMpA8FyWLFoPOBbqyunLX/exec";
+
+  const $ = id => document.getElementById(id);
+  let inputLang = "darija";
+
+  /* ---------- Onglets ---------- */
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.onclick = () => {
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+      t.classList.add("on");
+      document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+      $("screen-"+t.dataset.screen).classList.add("on");
+      $("result").innerHTML=""; setStatus(false,"");
+      if(t.dataset.screen==="change") loadRate();
+    };
+  });
+
+  function setStatus(loading,msg){ $("status").innerHTML = loading ? `<span class="spinner"></span>${msg}` : msg; }
+  function showError(msg){ $("result").innerHTML=`<div class="err">${msg}</div>`; }
+  const esc = s => (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* ---------- Synthèse vocale ---------- */
+  function speak(text, lang){
+    if(!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang || "tr-TR";
+    const v = speechSynthesis.getVoices().find(x=>x.lang && x.lang.toLowerCase().startsWith((lang||"tr").slice(0,2)));
+    if(v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+
+  /* =====================================================
+     MODE PARLER
+  ===================================================== */
+  const presets = {
+    fr: ["C'est combien ?","Où sont les toilettes ?","Est-ce halal ?","Trop cher, moins cher svp","Merci beaucoup"],
+    darija: ["بشحال هادشي؟","فين كاينين الطواليت؟","واش هادشي حلال؟","غالي بزاف، نقّص شوية","شكرا بزاف"]
+  };
+  document.querySelectorAll(".langpick button").forEach(b=>{
+    b.onclick = () => {
+      inputLang = b.dataset.lang;
+      document.querySelectorAll(".langpick button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      $("phrase").placeholder = inputLang==="darija" ? "اكتب ولا دوي… مثلا: بشحال هادشي؟" : "Écris ou dicte… ex : C'est combien ?";
+      $("phrase").style.direction = inputLang==="darija" ? "rtl":"ltr";
+      renderChips();
+    };
+  });
+  function renderChips(){
+    $("chips").innerHTML = presets[inputLang].map(p=>`<button class="chip">${p}</button>`).join("");
+    document.querySelectorAll(".chip").forEach(c=>{ c.onclick=()=>{ $("phrase").value=c.textContent; sendPhrase(); }; });
+  }
+  renderChips(); $("phrase").style.direction="rtl";
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog;
+  $("mic").onclick = () => {
+    if(!SR){ alert("Dictée non supportée (utilise Chrome Android)."); return; }
+    if(recog){ recog.stop(); return; }
+    recog = new SR(); recog.lang = inputLang==="darija" ? "ar-MA" : "fr-FR"; recog.interimResults=false;
+    $("mic").classList.add("rec");
+    recog.onresult = e => { $("phrase").value = e.results[0][0].transcript; };
+    recog.onend = () => { $("mic").classList.remove("rec"); recog=null; };
+    recog.onerror = () => { $("mic").classList.remove("rec"); recog=null; };
+    recog.start();
+  };
+
+  $("btnSend").onclick = sendPhrase;
+  async function sendPhrase(){
+    const text = $("phrase").value.trim(); if(!text) return;
+    if(!RELAY_URL){ showError("RELAY_URL est vide."); return; }
+    $("result").innerHTML=""; setStatus(true,"Traduction en turc…"); $("btnSend").disabled=true;
+    try{
+      const res = await fetch(RELAY_URL,{method:"POST",body:JSON.stringify({mode:"phrase",text})});
+      const d = await res.json(); setStatus(false,"");
+      if(d.error){ showError(d.error); return; }
+      let html='<div class="card"><span class="badge">à montrer / dire</span>';
+      if(d.turc) html+=`<div class="block show-tr"><div class="lbl">Türkçe <button class="speak" data-tts="${esc(d.turc)}">🔊 Écouter</button></div><div class="val">${esc(d.turc)}</div></div>`;
+      if(d.prononciation) html+=`<div class="block fr"><div class="lbl">Prononciation</div><div class="val">${esc(d.prononciation)}</div></div>`;
+      if(d.francais) html+=`<div class="block tr"><div class="lbl">Français</div><div class="val">${esc(d.francais)}</div></div>`;
+      html+='</div>'; $("result").innerHTML=html;
+      const sp=$("result").querySelector(".speak"); if(sp) sp.onclick=()=>speak(sp.dataset.tts,"tr-TR");
+    }catch(err){ setStatus(false,""); showError("Échec de connexion au relais."); }
+    finally{ $("btnSend").disabled=false; }
+  }
+
+  /* =====================================================
+     MODE PHOTO + MODE ENFANT (capture générique)
+  ===================================================== */
+  function bindCapture(opt){
+    $(opt.cam).onclick = () => $(opt.fileCam).click();
+    $(opt.gal).onclick = () => $(opt.fileGal).click();
+    $(opt.fileCam).onchange = e => run(e.target.files[0]);
+    $(opt.fileGal).onchange = e => run(e.target.files[0]);
+    async function run(file){
+      if(!file) return;
+      if(!RELAY_URL){ showError("RELAY_URL est vide."); return; }
+      $("result").innerHTML="";
+      const dataUrl = await compress(file,1280,0.8);
+      $(opt.hint).hidden=true; $(opt.preview).src=dataUrl; $(opt.preview).hidden=false;
+      setStatus(true, opt.loading);
+      [$(opt.cam),$(opt.gal)].forEach(b=>b.disabled=true);
+      try{
+        const base64=dataUrl.split(",")[1];
+        const res=await fetch(RELAY_URL,{method:"POST",body:JSON.stringify({mode:opt.mode,image:base64,mediaType:"image/jpeg"})});
+        const d=await res.json(); setStatus(false,"");
+        if(d.error){ showError(d.error); return; }
+        opt.render(d);
+      }catch(err){ setStatus(false,""); showError("Échec de connexion au relais."); }
+      finally{ [$(opt.cam),$(opt.gal)].forEach(b=>b.disabled=false); }
+    }
+  }
+  bindCapture({cam:"btnCam",gal:"btnGal",fileCam:"fileCam",fileGal:"fileGal",hint:"hint",preview:"preview",
+    mode:"image",loading:"Lecture du texte turc…",render:renderPhoto});
+  bindCapture({cam:"btnCamKid",gal:"btnGalKid",fileCam:"fileCamKid",fileGal:"fileGalKid",hint:"hintKid",preview:"previewKid",
+    mode:"kid",loading:"On regarde la photo…",render:renderKid});
+
+  function renderPhoto(d){
+    let h='<div class="card">';
+    if(d.type) h+=`<span class="badge">${esc(d.type)}</span>`;
+    if(d.darija) h+=`<div class="block dar"><div class="lbl">الدارجة</div><div class="val">${esc(d.darija)}</div></div>`;
+    if(d.francais) h+=`<div class="block fr"><div class="lbl">Français</div><div class="val">${esc(d.francais)}</div></div>`;
+    if(d.original_tr) h+=`<div class="block tr"><div class="lbl">Türkçe</div><div class="val">${esc(d.original_tr)}</div></div>`;
+    if(d.notes) h+=`<div class="block notes"><div class="lbl">Bon à savoir</div><div class="val">${esc(d.notes)}</div></div>`;
+    h+='</div>'; $("result").innerHTML=h;
+  }
+  function renderKid(d){
+    let h='<div class="card">';
+    if(d.sujet) h+=`<span class="badge">${esc(d.sujet)}</span>`;
+    if(d.darija) h+=`<div class="block dar"><div class="lbl">شنو هادا <button class="speak" data-tts="${esc(d.darija)}">🔊</button></div><div class="val">${esc(d.darija)}</div></div>`;
+    if(d.anecdote) h+=`<div class="block dar" style="background:rgba(57,183,168,.08)"><div class="lbl">حاجة مضحكة</div><div class="val">${esc(d.anecdote)}</div></div>`;
+    if(d.francais) h+=`<div class="block tr"><div class="lbl">Pour le parent</div><div class="val">${esc(d.francais)}</div></div>`;
+    h+='</div>'; $("result").innerHTML=h;
+    const sp=$("result").querySelector(".speak"); if(sp) sp.onclick=()=>speak(sp.dataset.tts,"ar");
+  }
+
+  function compress(file,maxSide,quality){
+    return new Promise((resolve,reject)=>{
+      const img=new Image(), reader=new FileReader();
+      reader.onload=()=>{img.src=reader.result}; reader.onerror=reject;
+      img.onload=()=>{ let {width:w,height:h}=img;
+        if(Math.max(w,h)>maxSide){const r=maxSide/Math.max(w,h);w=Math.round(w*r);h=Math.round(h*r);}
+        const c=document.createElement("canvas");c.width=w;c.height=h;
+        c.getContext("2d").drawImage(img,0,0,w,h); resolve(c.toDataURL("image/jpeg",quality)); };
+      img.onerror=reject; reader.readAsDataURL(file);
+    });
+  }
+
+  /* =====================================================
+     CARNET DE PHRASES (hors-ligne)
+  ===================================================== */
+  const PHRASES = {
+    "Politesse":[
+      {fr:"Bonjour",tr:"Merhaba",pr:"mèr-ha-ba",dr:"السلام / صباح الخير"},
+      {fr:"Merci",tr:"Teşekkür ederim",pr:"té-chèk-kur é-dé-rim",dr:"شكرا"},
+      {fr:"S'il vous plaît",tr:"Lütfen",pr:"lut-fén",dr:"عافاك"},
+      {fr:"Oui / Non",tr:"Evet / Hayır",pr:"é-vèt / ha-yeur",dr:"إيه / لا"},
+      {fr:"Excusez-moi",tr:"Affedersiniz",pr:"af-fé-dèr-si-niz",dr:"سمح ليا"},
+      {fr:"Au revoir",tr:"Hoşça kalın",pr:"hoch-tcha ka-leun",dr:"بسلامة"}
+    ],
+    "Restaurant":[
+      {fr:"L'addition svp",tr:"Hesap lütfen",pr:"hé-sap lut-fén",dr:"الحساب عافاك"},
+      {fr:"C'est halal ?",tr:"Bu helal mi?",pr:"bou hé-lal mi",dr:"واش هادا حلال؟"},
+      {fr:"De l'eau svp",tr:"Su lütfen",pr:"sou lut-fén",dr:"الما عافاك"},
+      {fr:"Pas trop épicé",tr:"Çok acı olmasın",pr:"tchok a-djeu ol-ma-seun",dr:"ماشي حار بزاف"},
+      {fr:"C'est délicieux",tr:"Çok lezzetli",pr:"tchok lèz-zèt-li",dr:"بنين بزاف"}
+    ],
+    "Souk / Achats":[
+      {fr:"C'est combien ?",tr:"Ne kadar?",pr:"né ka-dar",dr:"بشحال؟"},
+      {fr:"Trop cher",tr:"Çok pahalı",pr:"tchok pa-ha-leu",dr:"غالي بزاف"},
+      {fr:"Vous baissez le prix ?",tr:"İndirim yapar mısınız?",pr:"in-di-rim ya-par meu-seu-neuz",dr:"تنقّص شوية؟"},
+      {fr:"Je prends ça",tr:"Bunu alıyorum",pr:"bou-nou a-leu-yo-roum",dr:"غادي ناخذ هادا"},
+      {fr:"Autre taille / couleur ?",tr:"Başka beden / renk var mı?",pr:"bach-ka bé-dèn / rènk var meu",dr:"كاين قياس / لون آخر؟"}
+    ],
+    "Taxi / Transport":[
+      {fr:"Combien jusqu'à… ?",tr:"…'a ne kadar?",pr:"...a né ka-dar",dr:"بشحال حتى ل…؟"},
+      {fr:"Mettez le compteur",tr:"Taksimetreyi açın",pr:"tak-si-mèt-ré-yi a-tcheun",dr:"حلّ الكونتور"},
+      {fr:"Arrêtez ici svp",tr:"Burada durun lütfen",pr:"bou-ra-da dou-roun lut-fén",dr:"وقف هنا عافاك"},
+      {fr:"Où est le métro ?",tr:"Metro nerede?",pr:"mét-ro né-ré-dé",dr:"فين الميترو؟"}
+    ],
+    "Hôtel":[
+      {fr:"J'ai une réservation",tr:"Rezervasyonum var",pr:"ré-zèr-vas-yo-noum var",dr:"عندي ريزيرفاسيون"},
+      {fr:"Petit-déjeuner inclus ?",tr:"Kahvaltı dahil mi?",pr:"kah-val-teu da-hil mi",dr:"الفطور داخل؟"},
+      {fr:"Le code wifi svp",tr:"Wifi şifresi lütfen",pr:"wi-fi chif-ré-si lut-fén",dr:"كود الويفي عافاك"},
+      {fr:"Check-out à quelle heure ?",tr:"Çıkış saati kaçta?",pr:"tcheu-keuch sa-a-ti katch-ta",dr:"فوقاش الخروج؟"}
+    ],
+    "Enfant":[
+      {fr:"Mon fils a 7 ans",tr:"Oğlum yedi yaşında",pr:"o-loum yé-di ya-cheun-da",dr:"ولدي عندو 7 سنين"},
+      {fr:"Menu enfant ?",tr:"Çocuk menüsü var mı?",pr:"tcho-djouk mé-nu-su var meu",dr:"كاين مونيو ديال الدراري؟"},
+      {fr:"Chaise haute ?",tr:"Mama sandalyesi var mı?",pr:"ma-ma san-dal-yé-si var meu",dr:"كاين كرسي ديال الصغير؟"},
+      {fr:"Où sont les toilettes ?",tr:"Tuvalet nerede?",pr:"tou-va-lét né-ré-dé",dr:"فين الطواليت؟"}
+    ]
+  };
+  function renderCats(){
+    const cats=Object.keys(PHRASES);
+    $("cat").innerHTML=cats.map((c,i)=>`<button class="${i===0?'on':''}" data-c="${c}">${c}</button>`).join("");
+    document.querySelectorAll("#cat button").forEach(b=>{
+      b.onclick=()=>{ document.querySelectorAll("#cat button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); renderPhrases(b.dataset.c); };
+    });
+    renderPhrases(cats[0]);
+  }
+  function renderPhrases(cat){
+    $("phraseList").innerHTML = PHRASES[cat].map(p=>
+      `<div class="phrase">
+        <div class="fr">${esc(p.fr)}</div>
+        <div class="tr">${esc(p.tr)} <button class="speak" data-tts="${esc(p.tr)}">🔊</button></div>
+        <div class="pr">${esc(p.pr)}</div>
+        <div class="dr">${esc(p.dr)}</div>
+      </div>`).join("");
+    document.querySelectorAll("#phraseList .speak").forEach(s=>s.onclick=()=>speak(s.dataset.tts,"tr-TR"));
+  }
+  renderCats();
+
+  /* =====================================================
+     URGENCE (phrases médicales)
+  ===================================================== */
+  function emPhrases(allergy){
+    const a = allergy ? allergy : "…";
+    return [
+      {fr:"Au secours / Aidez-moi !",tr:"İmdat! Yardım edin!",pr:"im-dat, yar-deum é-din"},
+      {fr:"Appelez une ambulance",tr:"Ambulans çağırın lütfen",pr:"am-bou-lans tcha-eu-reun lut-fén"},
+      {fr:"Nous avons besoin d'un médecin",tr:"Bir doktora ihtiyacımız var",pr:"bir dok-to-ra ih-ti-ya-djeu-meuz var"},
+      {fr:"Mon fils a 7 ans",tr:"Oğlum yedi yaşında",pr:"o-loum yé-di ya-cheun-da"},
+      {fr:`Mon fils est allergique à : ${a}`,tr:`Oğlumun ${a} alerjisi var`,pr:`o-lou-moun ${a} a-lèr-ji-si var`},
+      {fr:"Mon fils a de la fièvre",tr:"Oğlumun ateşi var",pr:"o-lou-moun a-té-chi var"},
+      {fr:"Où est la pharmacie la plus proche ?",tr:"En yakın eczane nerede?",pr:"èn ya-keun èdj-za-né né-ré-dé"},
+      {fr:"Où est l'hôpital le plus proche ?",tr:"En yakın hastane nerede?",pr:"èn ya-keun has-ta-né né-ré-dé"}
+    ];
+  }
+  function renderEmergency(){
+    let allergy="";
+    try{ allergy = localStorage.getItem("tl_allergy")||""; }catch(e){}
+    $("allergy").value = allergy;
+    $("emList").innerHTML = emPhrases(allergy).map(p=>
+      `<div class="phrase">
+        <div class="fr">${esc(p.fr)}</div>
+        <div class="tr">${esc(p.tr)} <button class="speak" data-tts="${esc(p.tr)}">🔊</button></div>
+        <div class="pr">${esc(p.pr)}</div>
+      </div>`).join("");
+    document.querySelectorAll("#emList .speak").forEach(s=>s.onclick=()=>speak(s.dataset.tts,"tr-TR"));
+  }
+  $("allergy").oninput = () => { try{ localStorage.setItem("tl_allergy",$("allergy").value); }catch(e){} renderEmergency(); $("allergy").focus(); };
+  renderEmergency();
+
+  /* =====================================================
+     CONVERTISSEUR TRY <-> MAD
+  ===================================================== */
+  let rate = null;        // 1 TRY = rate MAD
+  let dir = "TRY2MAD";
+  try{ const c=JSON.parse(localStorage.getItem("tl_rate")); if(c){rate=c.rate;} }catch(e){}
+
+  async function loadRate(){
+    const manual = parseFloat($("manualRate").value);
+    if(manual>0){ rate=manual; $("rateline").textContent=`Taux manuel : 1 TRY = ${rate} MAD`; calc(); return; }
+    if(rate){ $("rateline").innerHTML=`1 TRY = ${rate.toFixed(4)} MAD · <a id="refresh">actualiser</a>`; bindRefresh(); calc(); }
+    try{
+      const res = await fetch("https://open.er-api.com/v6/latest/TRY");
+      const d = await res.json();
+      if(d && d.rates && d.rates.MAD){
+        rate = d.rates.MAD;
+        try{ localStorage.setItem("tl_rate",JSON.stringify({rate,t:Date.now()})); }catch(e){}
+        const day = d.time_last_update_utc ? d.time_last_update_utc.slice(5,16) : "";
+        $("rateline").innerHTML=`1 TRY = ${rate.toFixed(4)} MAD · ${day} · <a id="refresh">actualiser</a>`;
+        bindRefresh(); calc();
+      }
+    }catch(err){
+      if(!rate) $("rateline").innerHTML='Pas de réseau — saisis un taux manuel ci-dessous.';
+    }
+  }
+  function bindRefresh(){ const r=$("refresh"); if(r) r.onclick=()=>{ rate=null; loadRate(); }; }
+  function calc(){
+    if(!rate){ $("amtBot").value=""; return; }
+    const top = parseFloat($("amtTop").value)||0;
+    $("amtBot").value = (dir==="TRY2MAD" ? top*rate : top/rate).toFixed(2);
+  }
+  $("amtTop").oninput = calc;
+  $("manualRate").oninput = () => { const m=parseFloat($("manualRate").value); if(m>0){rate=m;$("rateline").textContent=`Taux manuel : 1 TRY = ${m} MAD`;calc();} };
+  $("swap").onclick = () => {
+    dir = dir==="TRY2MAD" ? "MAD2TRY" : "TRY2MAD";
+    if(dir==="TRY2MAD"){ $("curTop").textContent="TRY"; $("curBot").textContent="MAD"; }
+    else { $("curTop").textContent="MAD"; $("curBot").textContent="TRY"; }
+    calc();
+  };
+  /* =====================================================
+     GUIDE TOURISTIQUE
+  ===================================================== */
+  const CITIES = {
+    "Istanbul":{spots:[
+      ["Sainte-Sophie & Mosquée Bleue","Sultanahmet, à voir absolument. Mosquée gratuite, tenue correcte.",false],
+      ["Palais de Topkapı","Trésors et armes des sultans — ton fils va adorer.",true],
+      ["Croisière sur le Bosphore","Ferry (vapur) entre 2 continents, les enfants adorent les bateaux.",true],
+      ["Grand Bazar & Bazar aux épices","Pour chiner et négocier (voir onglet Phrases ▸ Souk).",false],
+      ["Miniatürk","Parc de maquettes des monuments turcs, parfait pour un enfant.",true],
+      ["Aquarium / SEA LIFE","Sortie au frais quand il fait chaud en août.",true]
+    ],note:"Nourriture quasi toujours halal. Prends une Istanbulkart (voir onglet Transport)."},
+    "Cappadoce":{spots:[
+      ["Montgolfière au lever du soleil","Inoubliable. À réserver à l'avance, surtout en haute saison.",true],
+      ["Musée en plein air de Göreme","Églises rupestres taillées dans la roche.",false],
+      ["Villes souterraines (Derinkuyu/Kaymaklı)","Vraie aventure pour un enfant, prévois une petite laine.",true],
+      ["Vallées (Amour, Roses)","Balades douces, paysages lunaires.",false],
+      ["Hôtel troglodyte","Dormir dans une grotte aménagée, expérience unique.",true]
+    ],note:"Août = chaud et sec le jour, frais le matin pour les vols."},
+    "Antalya":{spots:[
+      ["Plages Konyaaltı & Lara","Mer chaude, idéal en août.",true],
+      ["Vieille ville Kaleiçi","Ruelles ottomanes, port pittoresque.",false],
+      ["Aquarium d'Antalya","Un des plus grands au monde, tunnel géant.",true],
+      ["Cascades de Düden","Chutes d'eau accessibles, fraîcheur bienvenue.",true],
+      ["Parc The Land of Legends","Parc d'attractions/aquatique pour la famille.",true]
+    ],note:"Station balnéaire : parfait pour mêler détente et activités enfant."},
+    "Bursa":{spots:[
+      ["Téléphérique du mont Uludağ","Montée panoramique, sensations pour petit et grand.",true],
+      ["Grande Mosquée Ulu Cami","Calligraphies monumentales.",false],
+      ["Marché de la soie Koza Han","Cour historique, textiles et thé.",false],
+      ["Quartier Cumalıkızık","Village ottoman classé UNESCO.",false]
+    ],note:"Ancienne capitale ottomane et pôle textile — utile aussi côté business."},
+    "Pamukkale":{spots:[
+      ["Travertins blancs","Vasques d'eau turquoise, on patauge pieds nus (l'enfant adore).",true],
+      ["Hiérapolis","Cité antique au-dessus des travertins.",false],
+      ["Piscine de Cléopâtre","Bain thermal au milieu de colonnes antiques.",true]
+    ],note:"Apporte de l'eau et un chapeau : peu d'ombre, très chaud en août."}
+  };
+  function renderGuide(){
+    const cities=Object.keys(CITIES);
+    $("gcat").innerHTML=cities.map((c,i)=>`<button class="${i===0?'on':''}" data-c="${c}">${c}</button>`).join("");
+    document.querySelectorAll("#gcat button").forEach(b=>b.onclick=()=>{
+      document.querySelectorAll("#gcat button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); renderFiche(b.dataset.c);
+    });
+    renderFiche(cities[0]);
+  }
+  function renderFiche(c){
+    const d=CITIES[c];
+    $("guideFiche").innerHTML=`<div class="gsec"><h3>${esc(c)}</h3><ul>`+
+      d.spots.map(s=>`<li><b>${esc(s[0])}</b>${s[2]?'<span class="tag">enfant</span>':''}<br>${esc(s[1])}</li>`).join("")+
+      `</ul><div class="gnote">${esc(d.note)}</div></div>`;
+  }
+  async function askGuide(){
+    const q=$("gq").value.trim(); if(!q) return;
+    if(!RELAY_URL){ showError("RELAY_URL est vide."); return; }
+    const onCity=document.querySelector("#gcat button.on");
+    $("result").innerHTML=""; setStatus(true,"Le guide cherche…"); $("gbtn").disabled=true;
+    try{
+      const res=await fetch(RELAY_URL,{method:"POST",body:JSON.stringify({mode:"guide",text:q,city:onCity?onCity.dataset.c:""})});
+      const d=await res.json(); setStatus(false,"");
+      if(d.error){ showError(d.error); return; }
+      $("result").innerHTML=`<div class="card"><div class="block fr"><div class="lbl">Guide</div><div class="val">${esc(d.reponse).replace(/\n/g,"<br>")}</div></div></div>`;
+    }catch(e){ setStatus(false,""); showError("Échec de connexion au relais."); }
+    finally{ $("gbtn").disabled=false; }
+  }
+  $("gbtn").onclick=askGuide;
+  $("gq").addEventListener("keydown",e=>{ if(e.key==="Enter") askGuide(); });
+  renderGuide();
+
+  /* =====================================================
+     TRANSPORT (hors-ligne)
+  ===================================================== */
+  const TRANSPORT=[
+    {h:"Istanbulkart (indispensable)",items:[
+      "Carte rechargeable : métro, tram, bus, ferry, funiculaire.",
+      "Une seule carte peut payer plusieurs personnes — tape une fois par voyageur.",
+      "Achat/recharge aux automates jaunes des stations. App : « Istanbulkart »."
+    ]},
+    {h:"En ville (Istanbul)",items:[
+      "Métro (M) + Tramway T1 (Sultanahmet–Kabataş) couvrent les sites touristiques.",
+      "Marmaray : train sous le Bosphore, Europe ↔ Asie en quelques minutes.",
+      "Vapur (ferries) : la plus belle traversée, et pas chère.",
+      "Metrobüs : bus rapide en voie dédiée, bondé aux heures de pointe.",
+      "Dolmuş : minibus partagé, part quand il est plein."
+    ]},
+    {h:"Taxis & VTC",items:[
+      "Taxis jaunes : exige le compteur (« Taksimetre açın » — onglet Phrases).",
+      "Apps BiTaksi ou Uber : commandent un taxi officiel, évitent les litiges de prix."
+    ]},
+    {h:"Aéroport d'Istanbul (IST)",items:[
+      "Métro M11 relie l'aéroport au réseau urbain.",
+      "Bus HAVAİST vers plusieurs quartiers.",
+      "Compte large : l'aéroport est loin du centre."
+    ]},
+    {h:"Entre les villes",items:[
+      "Avion intérieur (Turkish Airlines, Pegasus, AJet) : le plus rapide, ex. Istanbul→Cappadoce via Kayseri/Nevşehir.",
+      "Train rapide YHT : Istanbul–Ankara–Konya, confortable.",
+      "Autocar (otobüs) : réseau dense et économique (Kamil Koç, Metro Turizm)."
+    ]},
+    {h:"Cappadoce sur place",items:[
+      "Vol vers Kayseri (ASR) ou Nevşehir (NAV), puis navette/transfert hôtel.",
+      "Tours organisés (Red/Green Tour) ou voiture de location.",
+      "Montgolfière au lever du soleil : réservation à l'avance."
+    ]}
+  ];
+  function renderTransport(){
+    $("transportList").innerHTML=TRANSPORT.map(s=>
+      `<div class="gsec"><h3>${esc(s.h)}</h3><ul>${s.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
+  }
+  renderTransport();
+</script>
+</body>
+</html>
